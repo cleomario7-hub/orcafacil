@@ -24,9 +24,13 @@ jobs:
         with:
           gradle-version: '8.4'
 
-      - name: Decodificar Keystore de Assinatura
+      - name: Gerar ou Decodificar Keystore de Assinatura
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android-app/app/release.keystore
+          if [ -n "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.KEYSTORE_BASE64 }}" | tr -d '\n\r ' | base64 -d > android-app/app/release.keystore
+          else
+            keytool -genkeypair -v -keystore android-app/app/release.keystore -alias "${{ secrets.KEY_ALIAS }}" -keyalg RSA -keysize 2048 -validity 10000 -storepass "${{ secrets.KEYSTORE_PASSWORD }}" -keypass "${{ secrets.KEY_PASSWORD }}" -dname "CN=SC Servicos, OU=TI, O=SC Servicos, L=Brasilia, S=DF, C=BR"
+          fi
 
       - name: Compilar Release AAB
         working-directory: android-app
@@ -36,8 +40,10 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle bundleRelease --no-daemon
 
-      - name: Upload do arquivo AAB
+      - name: Upload do arquivo AAB e Keystore
         uses: actions/upload-artifact@v4
         with:
           name: orcafacil-pix-release-aab
-          path: android-app/app/build/outputs/bundle/release/app-release.aab
+          path: |
+            android-app/app/build/outputs/bundle/release/app-release.aab
+            android-app/app/release.keystore
