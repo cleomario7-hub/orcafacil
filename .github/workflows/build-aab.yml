@@ -1,4 +1,4 @@
-name: Build Android App Bundle (AAB)
+name: Build Android AAB e APK
 
 on:
   push:
@@ -32,18 +32,19 @@ jobs:
             keytool -genkeypair -v -keystore android-app/app/release.keystore -alias "${{ secrets.KEY_ALIAS }}" -keyalg RSA -keysize 2048 -validity 10000 -storepass "${{ secrets.KEYSTORE_PASSWORD }}" -keypass "${{ secrets.KEY_PASSWORD }}" -dname "CN=SC Servicos, OU=TI, O=SC Servicos, L=Brasilia, S=DF, C=BR"
           fi
 
-      - name: Compilar Release AAB
+      - name: Compilar Release AAB e APK
         working-directory: android-app
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: gradle bundleRelease --no-daemon
+        run: gradle bundleRelease assembleRelease --no-daemon
 
-      - name: Upload do arquivo AAB e Keystore
+      - name: Upload dos arquivos AAB, APK e Keystore
         uses: actions/upload-artifact@v4
         with:
-          name: orcafacil-pix-release-aab
+          name: orcafacil-pix-release
           path: |
             android-app/app/build/outputs/bundle/release/app-release.aab
+            android-app/app/build/outputs/apk/release/app-release.apk
             android-app/app/release.keystore
